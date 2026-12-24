@@ -1,0 +1,24 @@
+
+{
+  "experiment": "Q-Sentinel: Classical vs Quantum Kernel SVM",
+  "dataset_size": 80,
+  "training_examples": 60,
+  "test_examples": 20,
+  "classical": {
+    "name": "Logistic Regression",
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1_score": 1.0,
+    "elapsed_seconds": 0.03
+  },
+  "quantum": {
+    "name": "Quantum Kernel SVM",
+    "accuracy": 0.55,
+    "precision": 0.6,
+    "recall": 0.3,
+    "f1_score": 0.4,
+    "elapsed_seconds": 9.19
+  },
+  "note": "Snapshot from an initial 20-example test set. Results are preliminary and do not establish quantum advantage."
+}

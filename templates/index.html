@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Q-Sentinel | Scam Investigation</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brandmark">Q</div>
+    <div><div class="brand">Q-SENTINEL</div><div class="tagline">Evidence-led scam investigation</div></div>
+    <span class="status">LOCAL MVP</span>
+  </header>
+  <main class="layout">
+    <section class="intro">
+      <p class="eyebrow">CYBERSECURITY · EXPLAINABLE AI</p>
+      <h1>Stop. Inspect.<br><span>Verify.</span></h1>
+      <p class="lead">Inspect suspicious messages, uncover warning signs, and get clear next steps before you act.</p>
+      <div class="pill-row"><span>Message analysis</span><span>Evidence signals</span><span>Mutation lab</span></div>
+    </section>
+    <section class="panel">
+      <div class="panel-heading"><div><p class="eyebrow">01 / INVESTIGATION</p><h2>Analyze a message</h2></div><span class="icon">⌁</span></div>
+      <form method="post">
+        <label for="message">Message text</label>
+        <textarea id="message" name="message" placeholder="Paste a suspicious SMS or message here…" required>{{ message }}</textarea>
+        <button type="submit">Analyze message <span>→</span></button>
+      </form>
+      
+      <div class="quantum-action">
+        <button type="button" id="quantumBtn" class="secondary">
+          Run Quantum Analysis ↗
+        </button>
+        <p class="microcopy">
+          Experimental quantum-kernel prediction. May take several seconds.
+        </p>
+        <div id="quantumResult" aria-live="polite"></div>
+      </div>
+
+      <p class="microcopy">Your text is processed by this local app. Do not paste real passwords, OTPs, or private information.</p>
+    </section>
+    {% if result %}
+    <section class="results">
+      <div class="result-top">
+        <div><p class="eyebrow">02 / RISK SUMMARY</p><h2>Investigation result</h2></div>
+        <div class="risk risk-{{ result.risk_level|lower }}"><strong>{{ result.risk_score }}</strong><span>/ 100</span><small>{{ result.risk_level }} risk</small></div>
+      </div>
+      <p>{{ result.summary }}</p>
+      
+      <div class="ml-result">
+        <p class="eyebrow">CLASSICAL ML MODEL</p>
+        <h3>ML prediction: {{ result.ml_prediction }}</h3>
+        <p>Experimental scam score: {{ result.ml_score }}%</p>
+        <p class="disclaimer">{{ result.ml_note }}</p>
+      </div>
+
+      <h3>Detected signals</h3>
+      {% if result.signals %}
+        <div class="signals">
+        {% for signal in result.signals %}
+          <div class="signal"><div><strong>{{ signal.label }}</strong><p>{{ signal.evidence }}</p></div><span>+{{ signal.weight }}</span></div>
+        {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty">No configured warning patterns matched. That is not proof the message is safe.</div>
+      {% endif %}
+      <h3>Recommended next steps</h3>
+      <ul>{% for item in result.recommendations %}<li>{{ item }}</li>{% endfor %}</ul>
+      <p class="disclaimer">{{ result.disclaimer }}</p>
+      <div class="mutation">
+        <div><p class="eyebrow">03 / ROBUSTNESS</p><h3>Scam Mutation Lab</h3><p>Rewrite the message and compare how the baseline responds.</p></div>
+        <button type="button" id="mutateBtn" class="secondary">Test rewrites ↗</button>
+      </div>
+      <div id="mutationResults"></div>
+    </section>
+    {% endif %}
+    
+    <section class="results qml-dashboard">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">04 / QUANTUM RESEARCH</p>
+          <h2>Classical vs. Quantum ML</h2>
+          <p>Experimental comparison using the same initial dataset.</p>
+        </div>
+        <span class="status">EXPERIMENTAL</span>
+      </div>
+
+      <div id="qmlStatus" class="empty">Loading experiment results…</div>
+
+      <div id="qmlContent" hidden>
+        <div class="qml-grid">
+          <article class="qml-card">
+            <p class="eyebrow">CLASSICAL BASELINE</p>
+            <h3 id="classicalName">Logistic Regression</h3>
+            <div class="qml-score" id="classicalAccuracy">—</div>
+            <p>Accuracy</p>
+            <div class="qml-metrics" id="classicalMetrics"></div>
+            <p class="microcopy">Fast text-classification baseline.</p>
+          </article>
+
+          <article class="qml-card">
+            <p class="eyebrow">QUANTUM EXPERIMENT</p>
+            <h3 id="quantumName">Quantum Kernel SVM</h3>
+            <div class="qml-score" id="quantumAccuracy">—</div>
+            <p>Accuracy</p>
+            <div class="qml-metrics" id="quantumMetrics"></div>
+            <p class="microcopy">Quantum-kernel similarity with an SVM classifier.</p>
+          </article>
+        </div>
+
+        <div class="qml-summary">
+          <h3>Experiment details</h3>
+          <p id="qmlDataset"></p>
+          <p id="qmlTiming"></p>
+          <p id="qmlNote" class="disclaimer"></p>
+        </div>
+      </div>
+    </section>
+
+    <footer>Q-Sentinel · Research prototype · No detector can guarantee scam detection.</footer>
+  </main>
+  <script>
+  const mutateBtn = document.getElementById("mutateBtn");
+  if (mutateBtn) {
+    mutateBtn.addEventListener("click", async () => {
+      mutateBtn.disabled = true; mutateBtn.textContent = "Testing…";
+      try {
+        const response = await fetch("/api/mutate", {
+          method: "POST", headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({message: document.getElementById("message").value})
+        });
+        const data = await response.json();
+        const target = document.getElementById("mutationResults");
+        target.replaceChildren();
+        if (!response.ok) throw new Error(data.error || "Mutation test failed");
+        data.variants.forEach((v, i) => {
+          const card = document.createElement("div"); card.className = "variant";
+          const title = document.createElement("strong"); title.textContent = `Variant ${i+1} · ${v.analysis.risk_level} (${v.analysis.risk_score}/100)`;
+          const body = document.createElement("p"); body.textContent = v.text;
+          card.append(title, body); target.append(card);
+        });
+      } catch (err) { alert(err.message); }
+      finally { mutateBtn.disabled = false; mutateBtn.textContent = "Test rewrites ↗"; }
+    });
+  }
+    async function loadQmlResults() {
+      const status = document.getElementById("qmlStatus");
+      const content = document.getElementById("qmlContent");
+
+      const percent = value => `${(value * 100).toFixed(1)}%`;
+      const seconds = value => `${Number(value).toFixed(2)} seconds`;
+
+      function renderMetrics(targetId, model) {
+        const target = document.getElementById(targetId);
+        target.replaceChildren();
+
+        [
+          ["Precision", model.precision],
+          ["Recall", model.recall],
+          ["F1-score", model.f1_score]
+        ].forEach(([label, value]) => {
+          const row = document.createElement("p");
+          const name = document.createElement("span");
+          const score = document.createElement("strong");
+
+          name.textContent = label;
+          score.textContent = percent(value);
+          row.append(name, score);
+          target.append(row);
+        });
+      }
+
+      try {
+        const response = await fetch("/api/qml-results");
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || "Could not load QML results.");
+        }
+
+        document.getElementById("classicalName").textContent =
+          data.classical.name;
+        document.getElementById("quantumName").textContent =
+          data.quantum.name;
+
+        document.getElementById("classicalAccuracy").textContent =
+          percent(data.classical.accuracy);
+        document.getElementById("quantumAccuracy").textContent =
+          percent(data.quantum.accuracy);
+
+        renderMetrics("classicalMetrics", data.classical);
+        renderMetrics("quantumMetrics", data.quantum);
+
+        document.getElementById("qmlDataset").textContent =
+          `Dataset: ${data.dataset_size} examples · ` +
+          `${data.training_examples} training · ${data.test_examples} test`;
+
+        document.getElementById("qmlTiming").textContent =
+          `Execution time: Classical ${seconds(data.classical.elapsed_seconds)} · ` +
+          `Quantum ${seconds(data.quantum.elapsed_seconds)}`;
+
+        document.getElementById("qmlNote").textContent = data.note;
+
+        content.hidden = false;
+        status.hidden = true;
+      } catch (error) {
+        status.textContent = error.message;
+      }
+    }
+
+    loadQmlResults();
+
+  
+    const quantumBtn = document.getElementById("quantumBtn");
+
+    if (quantumBtn) {
+      quantumBtn.addEventListener("click", async () => {
+        const message = document.getElementById("message").value.trim();
+        const output = document.getElementById("quantumResult");
+
+        if (!message) {
+          output.textContent = "Enter a message first.";
+          return;
+        }
+
+        quantumBtn.disabled = true;
+        quantumBtn.textContent = "Running quantum model…";
+        output.textContent = "Calculating experimental prediction…";
+
+        try {
+          const response = await fetch("/api/quantum-analyze", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message })
+          });
+
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error || "Analysis failed.");
+
+          output.replaceChildren();
+
+          const heading = document.createElement("h3");
+          heading.textContent = `Quantum prediction: ${data.prediction}`;
+
+          const note = document.createElement("p");
+          note.textContent = data.note;
+
+          output.append(heading, note);
+        } catch (error) {
+          output.textContent = error.message;
+        } finally {
+          quantumBtn.disabled = false;
+          quantumBtn.textContent = "Run Quantum Analysis ↗";
+        }
+      });
+    }
+
+  </script>
+</body>
+</html>
